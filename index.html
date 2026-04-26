@@ -1,0 +1,1567 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>逃离神秘小城堡</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'KaiTi', 'STKaiti', 'Microsoft YaHei', serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh;
+            overflow: hidden;
+        }
+
+        #game-container {
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        #start-screen, #victory-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            z-index: 1000;
+        }
+
+        #victory-screen {
+            display: none;
+            background: linear-gradient(135deg, #2d5016 0%, #4a7c23 50%, #6b9b37 100%);
+        }
+
+        .title {
+            font-size: 48px;
+            color: #f4e4bc;
+            text-shadow: 3px 3px 6px rgba(0,0,0,0.8), 0 0 30px rgba(255,200,100,0.5);
+            margin-bottom: 20px;
+            letter-spacing: 8px;
+            animation: glow 2s ease-in-out infinite alternate;
+        }
+
+        @keyframes glow {
+            from { text-shadow: 3px 3px 6px rgba(0,0,0,0.8), 0 0 20px rgba(255,200,100,0.3); }
+            to { text-shadow: 3px 3px 6px rgba(0,0,0,0.8), 0 0 40px rgba(255,200,100,0.7); }
+        }
+
+        .subtitle {
+            font-size: 18px;
+            color: #d4c4a4;
+            margin-bottom: 40px;
+            text-align: center;
+            line-height: 1.8;
+        }
+
+        .btn {
+            padding: 15px 50px;
+            font-size: 20px;
+            font-family: inherit;
+            background: linear-gradient(145deg, #8b4513, #654321);
+            color: #f4e4bc;
+            border: 3px solid #d4a574;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.4);
+        }
+
+        .btn:hover {
+            background: linear-gradient(145deg, #a0522d, #8b4513);
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.5), 0 0 20px rgba(255,180,100,0.3);
+        }
+
+        #game-area {
+            display: none;
+            width: 100%;
+            height: 100%;
+            flex-direction: column;
+        }
+
+        #top-bar {
+            height: 60px;
+            background: linear-gradient(180deg, rgba(50,30,20,0.95) 0%, rgba(30,20,15,0.9) 100%);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 30px;
+            border-bottom: 3px solid #8b6914;
+            box-shadow: 0 3px 15px rgba(0,0,0,0.5);
+        }
+
+        #location-display {
+            font-size: 24px;
+            color: #f4e4bc;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.8);
+            letter-spacing: 3px;
+        }
+
+        #objective {
+            font-size: 16px;
+            color: #e4d4a4;
+            font-style: italic;
+        }
+
+        #scene-container {
+            flex: 1;
+            position: relative;
+            overflow: hidden;
+            background: #0a0a0f;
+        }
+
+        .scene {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: none;
+            cursor: default;
+        }
+
+        .scene.active {
+            display: block;
+        }
+
+        .scene-bg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-size: cover;
+            background-position: center;
+        }
+
+        .interactive {
+            position: absolute;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border-radius: 8px;
+        }
+
+        .interactive:hover {
+            filter: brightness(1.2) drop-shadow(0 0 15px rgba(255,200,100,0.6));
+            transform: scale(1.02);
+        }
+
+        .interactive.highlight {
+            animation: pulse 1s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { filter: brightness(1) drop-shadow(0 0 10px rgba(255,200,100,0.4)); }
+            50% { filter: brightness(1.3) drop-shadow(0 0 25px rgba(255,200,100,0.8)); }
+        }
+
+        #inventory-bar {
+            height: 120px;
+            background: linear-gradient(180deg, rgba(60,40,30,0.98) 0%, rgba(40,25,18,0.98) 100%);
+            border-top: 4px solid #8b6914;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 20px;
+            box-shadow: 0 -5px 25px rgba(0,0,0,0.6), inset 0 2px 5px rgba(255,200,100,0.1);
+            position: relative;
+        }
+
+        .inventory-label {
+            color: #f4e4bc;
+            font-size: 18px;
+            margin-right: 20px;
+            letter-spacing: 2px;
+        }
+
+        #inventory {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .inventory-slot {
+            width: 75px;
+            height: 75px;
+            background: linear-gradient(145deg, rgba(90,60,40,0.9), rgba(60,45,35,0.95));
+            border: 3px solid #a08060;
+            border-radius: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            box-shadow: 
+                inset 2px 2px 5px rgba(255,200,100,0.1),
+                inset -2px -2px 5px rgba(0,0,0,0.3),
+                0 3px 10px rgba(0,0,0,0.4);
+        }
+
+        .inventory-slot::before {
+            content: '';
+            position: absolute;
+            top: 3px;
+            left: 3px;
+            right: 3px;
+            height: 15px;
+            background: linear-gradient(180deg, rgba(255,200,100,0.15), transparent);
+            border-radius: 12px;
+            pointer-events: none;
+        }
+
+        .inventory-slot:hover {
+            border-color: #d4a574;
+            box-shadow: 
+                inset 2px 2px 5px rgba(255,200,100,0.2),
+                inset -2px -2px 5px rgba(0,0,0,0.3),
+                0 5px 15px rgba(0,0,0,0.5),
+                0 0 20px rgba(255,180,100,0.3);
+            transform: translateY(-3px);
+        }
+
+        .inventory-slot.selected {
+            border-color: #ffd700;
+            background: linear-gradient(145deg, rgba(100,70,50,0.95), rgba(80,55,40,0.98));
+            box-shadow: 
+                inset 2px 2px 5px rgba(255,215,0,0.2),
+                inset -2px -2px 5px rgba(0,0,0,0.3),
+                0 5px 15px rgba(0,0,0,0.5),
+                0 0 30px rgba(255,215,0,0.5);
+            transform: translateY(-8px);
+        }
+
+        .item-icon {
+            font-size: 36px;
+            filter: drop-shadow(2px 2px 3px rgba(0,0,0,0.6));
+        }
+
+        .item-count {
+            position: absolute;
+            bottom: 2px;
+            right: 5px;
+            font-size: 12px;
+            color: #fff;
+            text-shadow: 1px 1px 2px #000;
+        }
+
+        #message-box {
+            position: absolute;
+            top: 80px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: linear-gradient(145deg, rgba(80,50,30,0.95), rgba(50,35,25,0.98));
+            border: 3px solid #d4a574;
+            border-radius: 10px;
+            padding: 15px 30px;
+            color: #f4e4bc;
+            font-size: 18px;
+            max-width: 600px;
+            text-align: center;
+            z-index: 100;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.5);
+        }
+
+        #message-box.show {
+            opacity: 1;
+        }
+
+        .nav-btn {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 70px;
+            height: 90px;
+            background: linear-gradient(145deg, rgba(90,60,40,0.9), rgba(60,45,35,0.95));
+            border: 4px solid #a08060;
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            z-index: 50;
+            box-shadow: 
+                inset 2px 2px 6px rgba(255,200,100,0.15),
+                inset -2px -2px 6px rgba(0,0,0,0.3),
+                0 4px 15px rgba(0,0,0,0.5);
+        }
+
+        .nav-btn::before {
+            content: '';
+            position: absolute;
+            top: 4px;
+            left: 4px;
+            right: 4px;
+            height: 20px;
+            background: linear-gradient(180deg, rgba(255,200,100,0.2), transparent);
+            border-radius: 16px;
+            pointer-events: none;
+        }
+
+        .nav-btn:hover {
+            background: linear-gradient(145deg, rgba(110,70,50,0.95), rgba(80,55,40,0.98));
+            border-color: #d4a574;
+            box-shadow: 
+                inset 2px 2px 6px rgba(255,200,100,0.25),
+                inset -2px -2px 6px rgba(0,0,0,0.3),
+                0 6px 20px rgba(0,0,0,0.6),
+                0 0 25px rgba(255,180,100,0.4);
+            transform: translateY(-50%) scale(1.05);
+        }
+
+        .nav-btn.left {
+            left: 25px;
+        }
+
+        .nav-btn.right {
+            right: 25px;
+        }
+
+        .nav-btn span {
+            font-size: 35px;
+            color: #f4e4bc;
+            filter: drop-shadow(2px 2px 3px rgba(0,0,0,0.5));
+        }
+
+        .scene-element {
+            position: absolute;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .dialog-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.7);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 200;
+        }
+
+        .dialog {
+            background: linear-gradient(145deg, #4a3020, #352518);
+            border: 4px solid #a08060;
+            border-radius: 15px;
+            padding: 30px;
+            max-width: 500px;
+            color: #f4e4bc;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.7);
+        }
+
+        .dialog-title {
+            font-size: 24px;
+            text-align: center;
+            margin-bottom: 20px;
+            color: #ffd700;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.8);
+        }
+
+        .dialog-content {
+            font-size: 18px;
+            line-height: 1.8;
+            margin-bottom: 25px;
+            text-align: center;
+        }
+
+        .dialog-close {
+            display: block;
+            margin: 0 auto;
+            padding: 10px 40px;
+            font-size: 18px;
+            font-family: inherit;
+            background: linear-gradient(145deg, #8b4513, #654321);
+            color: #f4e4bc;
+            border: 2px solid #d4a574;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .dialog-close:hover {
+            background: linear-gradient(145deg, #a0522d, #8b4513);
+            transform: scale(1.05);
+        }
+
+        .puzzle-panel {
+            background: linear-gradient(145deg, #3a2515, #2a1a10);
+            border: 3px solid #a08060;
+            border-radius: 12px;
+            padding: 20px;
+            position: absolute;
+            z-index: 150;
+            display: none;
+        }
+
+        .puzzle-panel.show {
+            display: block;
+        }
+
+        .number-puzzle {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-bottom: 15px;
+        }
+
+        .number-slot {
+            width: 50px;
+            height: 60px;
+            background: linear-gradient(145deg, #1a1a1a, #0a0a0a);
+            border: 2px solid #606060;
+            border-radius: 5px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            font-size: 28px;
+            font-family: monospace;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .number-slot:hover {
+            border-color: #d4a574;
+        }
+
+        .number-btn {
+            font-size: 14px;
+            color: #888;
+            cursor: pointer;
+            transition: color 0.2s;
+        }
+
+        .number-btn:hover {
+            color: #f4e4bc;
+        }
+
+        .puzzle-submit {
+            display: block;
+            margin: 0 auto;
+            padding: 8px 25px;
+            font-size: 16px;
+            font-family: inherit;
+            background: linear-gradient(145deg, #8b4513, #654321);
+            color: #f4e4bc;
+            border: 2px solid #d4a574;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .puzzle-submit:hover {
+            background: linear-gradient(145deg, #a0522d, #8b4513);
+        }
+
+        .hint-text {
+            font-size: 14px;
+            color: #a08060;
+            text-align: center;
+            margin-top: 10px;
+            font-style: italic;
+        }
+
+        .door-locked {
+            animation: shake 0.5s ease-in-out;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+
+        .sparkle {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            background: radial-gradient(circle, #fff 0%, #ffd700 30%, transparent 70%);
+            border-radius: 50%;
+            pointer-events: none;
+            animation: sparkle-anim 0.6s ease-out forwards;
+        }
+
+        @keyframes sparkle-anim {
+            0% { transform: scale(0); opacity: 1; }
+            50% { transform: scale(1.5); opacity: 0.8; }
+            100% { transform: scale(2.5); opacity: 0; }
+        }
+
+        .combine-area {
+            background: linear-gradient(145deg, rgba(70,50,35,0.9), rgba(50,35,25,0.95));
+            border: 3px solid #806040;
+            border-radius: 15px;
+            padding: 12px 15px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.4), inset 0 2px 5px rgba(255,200,100,0.1);
+        }
+
+        .combine-label {
+            color: #a08060;
+            font-size: 12px;
+            margin-bottom: 8px;
+        }
+
+        .combine-slots {
+            display: flex;
+            gap: 5px;
+        }
+
+        .combine-slot {
+            width: 55px;
+            height: 55px;
+            background: linear-gradient(145deg, rgba(50,35,25,0.9), rgba(35,25,18,0.95));
+            border: 3px dashed #705030;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+            transition: all 0.3s ease;
+            box-shadow: 
+                inset 2px 2px 5px rgba(255,200,100,0.05),
+                inset -2px -2px 5px rgba(0,0,0,0.3),
+                0 2px 8px rgba(0,0,0,0.3);
+        }
+
+        .combine-slot::before {
+            content: '';
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            right: 2px;
+            height: 10px;
+            background: linear-gradient(180deg, rgba(255,200,100,0.1), transparent);
+            border-radius: 10px;
+            pointer-events: none;
+        }
+
+        .combine-slot.active {
+            border-style: solid;
+            border-color: #d4a574;
+            background: linear-gradient(145deg, rgba(70,50,35,0.95), rgba(50,35,25,0.98));
+            box-shadow: 
+                inset 2px 2px 5px rgba(255,200,100,0.15),
+                inset -2px -2px 5px rgba(0,0,0,0.3),
+                0 4px 12px rgba(0,0,0,0.4),
+                0 0 20px rgba(255,180,100,0.3);
+        }
+
+        .combine-btn {
+            margin-top: 10px;
+            padding: 8px 20px;
+            font-size: 13px;
+            font-family: inherit;
+            background: linear-gradient(145deg, #8b6914, #6b4423);
+            color: #f4e4bc;
+            border: 2px solid #a08060;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 
+                inset 1px 1px 3px rgba(255,200,100,0.2),
+                inset -1px -1px 3px rgba(0,0,0,0.3),
+                0 2px 8px rgba(0,0,0,0.4);
+            letter-spacing: 1px;
+        }
+
+        .combine-btn:hover:not(:disabled) {
+            background: linear-gradient(145deg, #a07820, #8b6914);
+            transform: translateY(-2px);
+            box-shadow: 
+                inset 1px 1px 3px rgba(255,200,100,0.3),
+                inset -1px -1px 3px rgba(0,0,0,0.3),
+                0 4px 12px rgba(0,0,0,0.5),
+                0 0 15px rgba(255,180,100,0.3);
+        }
+
+        .combine-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            background: linear-gradient(145deg, #504030, #403020);
+        }
+
+        .progress-bar {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .progress-label {
+            color: #a08060;
+            font-size: 12px;
+            margin-bottom: 5px;
+        }
+
+        .progress-container {
+            width: 180px;
+            height: 20px;
+            background: linear-gradient(145deg, #2a1a10, #1a1008);
+            border: 2px solid #604020;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: inset 0 3px 8px rgba(0,0,0,0.6), 0 2px 5px rgba(0,0,0,0.3);
+            position: relative;
+        }
+
+        .progress-container::before {
+            content: '';
+            position: absolute;
+            top: 2px;
+            left: 5px;
+            right: 5px;
+            height: 6px;
+            background: linear-gradient(180deg, rgba(255,255,255,0.15), transparent);
+            border-radius: 10px;
+            pointer-events: none;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(180deg, #f0c674, #d4a574 30%, #b8860b 70%, #8b6914);
+            width: 0%;
+            transition: width 0.5s ease;
+            border-radius: 15px;
+            position: relative;
+            box-shadow: inset 0 2px 5px rgba(255,255,255,0.4), 0 0 10px rgba(255,180,100,0.3);
+        }
+
+        .progress-fill::after {
+            content: '';
+            position: absolute;
+            top: 2px;
+            left: 5px;
+            right: 5px;
+            height: 6px;
+            background: linear-gradient(180deg, rgba(255,255,255,0.4), transparent);
+            border-radius: 10px;
+            pointer-events: none;
+        }
+
+        .flicker {
+            animation: flicker 3s infinite;
+        }
+
+        @keyframes flicker {
+            0%, 100% { opacity: 1; }
+            92% { opacity: 1; }
+            93% { opacity: 0.8; }
+            94% { opacity: 1; }
+            96% { opacity: 0.7; }
+            97% { opacity: 1; }
+        }
+
+        .victory-stars {
+            font-size: 60px;
+            margin: 20px 0;
+            animation: star-glow 1.5s ease-in-out infinite alternate;
+        }
+
+        @keyframes star-glow {
+            from { filter: drop-shadow(0 0 10px rgba(255,215,0,0.5)); }
+            to { filter: drop-shadow(0 0 30px rgba(255,215,0,0.9)); }
+        }
+    </style>
+</head>
+<body>
+    <div id="game-container">
+        <div id="start-screen">
+            <div class="title">逃离神秘小城堡</div>
+            <div class="subtitle">
+                你在一个雨夜醒来，发现自己被困在一座古老的城堡里。<br>
+                城堡的大门紧锁，四周弥漫着神秘的气息。<br>
+                你必须探索城堡的每个角落，收集物品，解开谜题，<br>
+                才能找到逃离这里的方法...
+            </div>
+            <button class="btn" onclick="startGame()">开始冒险</button>
+        </div>
+
+        <div id="victory-screen">
+            <div class="victory-stars">★</div>
+            <div class="title">成功逃离！</div>
+            <div class="subtitle">
+                恭喜你！你成功解开了所有谜题，找到了逃离城堡的方法。<br>
+                当城堡大门缓缓打开，新鲜的空气扑面而来...<br>
+                你回头望了一眼这座神秘的城堡，它仿佛在向你微笑告别。<br><br>
+                冒险结束了，但新的故事即将开始...
+            </div>
+            <button class="btn" onclick="location.reload()">再玩一次</button>
+        </div>
+
+        <div id="game-area">
+            <div id="top-bar">
+                <div id="location-display">城堡大厅</div>
+                <div id="objective">目标：探索城堡，寻找逃离的方法</div>
+            </div>
+
+            <div id="message-box"></div>
+
+            <div id="scene-container">
+                <div id="scene-hall" class="scene active">
+                    <div class="scene-bg" style="background: linear-gradient(180deg, #2a1a10 0%, #3a2515 40%, #4a3020 100%);"></div>
+                    
+                    <div class="scene-element" style="top: 20px; left: 50%; transform: translateX(-50%); width: 200px; height: 150px; background: linear-gradient(180deg, #87CEEB 0%, #4a90a4 50%, #2a5060 100%); border: 15px solid #604020; border-radius: 100px 100px 0 0;">
+                        <div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 2px; height: 100%; background: #604020;"></div>
+                        <div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 100%; height: 2px; background: #604020;"></div>
+                    </div>
+                    
+                    <div class="scene-element" style="top: 100px; left: 50%; transform: translateX(-50%);">
+                        <div class="interactive" id="chandelier" style="font-size: 60px; filter: drop-shadow(0 0 20px rgba(255,200,100,0.6));" onclick="clickChandelier()">
+                            💡
+                        </div>
+                    </div>
+                    
+                    <div class="scene-element" style="bottom: 20px; left: 50%; transform: translateX(-50%); width: 320px; height: 380px;">
+                        <div class="interactive" id="main-door" style="width: 100%; height: 100%; background: linear-gradient(90deg, #4a3020, #6a4830, #5a3828, #6a4830, #4a3020); border: 10px solid #8b6914; border-radius: 160px 160px 20px 20px; display: flex; align-items: center; justify-content: center; box-shadow: inset 3px 0 15px rgba(0,0,0,0.4), inset -3px 0 15px rgba(0,0,0,0.4), 0 10px 30px rgba(0,0,0,0.6), 0 0 20px rgba(139,105,20,0.3); position: relative;" onclick="clickMainDoor()">
+                            <div style="position: absolute; top: 15px; left: 15px; right: 15px; height: 40px; background: linear-gradient(180deg, rgba(255,200,100,0.15), transparent); border-radius: 145px 145px 0 0; pointer-events: none;"></div>
+                            <div style="position: absolute; left: 40px; top: 50%; transform: translateY(-50%); width: 30px; height: 30px; background: radial-gradient(circle at 30% 30%, #fff, #ffd700 30%, #b8860b); border-radius: 50%; box-shadow: 3px 3px 8px rgba(0,0,0,0.5), 0 0 15px rgba(255,215,0,0.4);"></div>
+                            <div style="position: absolute; right: 40px; top: 50%; transform: translateY(-50%); width: 30px; height: 30px; background: radial-gradient(circle at 30% 30%, #fff, #ffd700 30%, #b8860b); border-radius: 50%; box-shadow: 3px 3px 8px rgba(0,0,0,0.5), 0 0 15px rgba(255,215,0,0.4);"></div>
+                            <div style="color: #b09070; font-size: 15px; letter-spacing: 4px; text-shadow: 2px 2px 4px rgba(0,0,0,0.5);">【 城堡大门 】</div>
+                        </div>
+                    </div>
+                    
+                    <div class="scene-element" style="bottom: 20px; left: 15px; width: 135px; height: 250px;">
+                        <div class="interactive" id="stairs-up" style="width: 100%; height: 100%; background: linear-gradient(180deg, #8a6850 0%, #7a5840 20%, #6a5040 50%, #5a4030 80%, #4a3525 100%); border: 5px solid #705030; border-radius: 20px 20px 10px 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; box-shadow: inset 3px 3px 12px rgba(255,200,100,0.15), inset -3px -3px 12px rgba(0,0,0,0.3), 0 8px 25px rgba(0,0,0,0.5); position: relative;" onclick="goToScene('hall', 'study')">
+                            <div style="position: absolute; top: 8px; left: 8px; right: 8px; height: 25px; background: linear-gradient(180deg, rgba(255,200,100,0.2), transparent); border-radius: 15px; pointer-events: none;"></div>
+                            <span style="font-size: 50px; filter: drop-shadow(3px 3px 5px rgba(0,0,0,0.5));">🏰</span>
+                            <span style="color: #b09070; font-size: 13px; margin-top: 12px; letter-spacing: 2px; text-shadow: 1px 1px 2px rgba(0,0,0,0.5);">↑ 二楼书房</span>
+                        </div>
+                    </div>
+                    
+                    <div class="scene-element" style="bottom: 20px; right: 15px; width: 135px; height: 250px;">
+                        <div class="interactive" id="stairs-down" style="width: 100%; height: 100%; background: linear-gradient(180deg, #8a6850 0%, #7a5840 20%, #6a5040 50%, #5a4030 80%, #4a3525 100%); border: 5px solid #705030; border-radius: 20px 20px 10px 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; box-shadow: inset 3px 3px 12px rgba(255,200,100,0.15), inset -3px -3px 12px rgba(0,0,0,0.3), 0 8px 25px rgba(0,0,0,0.5); position: relative;" onclick="goToScene('hall', 'kitchen')">
+                            <div style="position: absolute; top: 8px; left: 8px; right: 8px; height: 25px; background: linear-gradient(180deg, rgba(255,200,100,0.2), transparent); border-radius: 15px; pointer-events: none;"></div>
+                            <span style="font-size: 50px; filter: drop-shadow(3px 3px 5px rgba(0,0,0,0.5));">🍳</span>
+                            <span style="color: #b09070; font-size: 13px; margin-top: 12px; letter-spacing: 2px; text-shadow: 1px 1px 2px rgba(0,0,0,0.5);">↓ 地下厨房</span>
+                        </div>
+                    </div>
+                    
+                    <div class="scene-element" style="top: 350px; left: 180px;">
+                        <div class="interactive" id="cabinet" style="width: 160px; height: 210px; background: linear-gradient(180deg, #8b6914 0%, #7a5840 20%, #6a5040 50%, #5a4030 80%, #4a3525 100%); border: 6px solid #8b6914; border-radius: 20px 20px 8px 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; box-shadow: inset 3px 3px 10px rgba(255,200,100,0.15), inset -3px -3px 10px rgba(0,0,0,0.3), 0 8px 20px rgba(0,0,0,0.5); position: relative;" onclick="clickCabinet()">
+                            <div style="position: absolute; top: 8px; left: 8px; right: 8px; height: 25px; background: linear-gradient(180deg, rgba(255,200,100,0.25), transparent); border-radius: 12px; pointer-events: none;"></div>
+                            <div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 80%; height: 3px; background: linear-gradient(90deg, transparent, #6a5040, #8b6914, #6a5040, transparent);"></div>
+                            <div style="font-size: 35px; filter: drop-shadow(2px 2px 4px rgba(0,0,0,0.5));">🗄️</div>
+                            <div style="color: #b09070; font-size: 12px; margin-top: 12px; letter-spacing: 2px;">古老柜子</div>
+                        </div>
+                    </div>
+                    
+                    <div class="scene-element" style="top: 380px; right: 180px;">
+                        <div class="interactive" id="painting" style="width: 200px; height: 170px; background: linear-gradient(145deg, #5a4030, #4a3020); border: 12px solid #8b6914; border-radius: 15px; display: flex; align-items: center; justify-content: center; box-shadow: inset 2px 2px 8px rgba(255,200,100,0.1), inset -2px -2px 8px rgba(0,0,0,0.3), 0 8px 25px rgba(0,0,0,0.5), 0 0 15px rgba(139,105,20,0.2); position: relative;" onclick="clickPainting()">
+                            <div style="position: absolute; top: 5px; left: 5px; right: 5px; bottom: 5px; background: linear-gradient(145deg, #3a2515, #2a1a10); border-radius: 5px; display: flex; align-items: center; justify-content: center;">
+                                <div style="font-size: 70px; filter: drop-shadow(3px 3px 5px rgba(0,0,0,0.6));">🖼️</div>
+                            </div>
+                            <div style="position: absolute; top: 3px; left: 3px; right: 3px; height: 15px; background: linear-gradient(180deg, rgba(255,200,100,0.2), transparent); border-radius: 10px 10px 0 0; pointer-events: none;"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="scene-element" style="top: 200px; left: 100px;">
+                        <div class="interactive" id="torch-left" style="font-size: 50px; filter: drop-shadow(0 0 15px rgba(255,150,50,0.8));" class="flicker">
+                            🔥
+                        </div>
+                    </div>
+                    
+                    <div class="scene-element" style="top: 200px; right: 100px;">
+                        <div class="interactive" id="torch-right" style="font-size: 50px; filter: drop-shadow(0 0 15px rgba(255,150,50,0.8));" class="flicker">
+                            🔥
+                        </div>
+                    </div>
+                    
+                </div>
+
+                <div id="scene-study" class="scene">
+                    <div class="scene-bg" style="background: linear-gradient(180deg, #252015 0%, #353020 50%, #454025 100%);"></div>
+                    
+                    <div class="scene-element" style="top: 100px; left: 50px; right: 50px; height: 400px; background: linear-gradient(180deg, #7a5840 0%, #6a5040 20%, #5a4030 50%, #4a3525 80%, #3a2a1a 100%); border: 6px solid #705030; border-radius: 20px; display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; padding: 25px; box-shadow: inset 3px 3px 12px rgba(255,200,100,0.1), inset -3px -3px 12px rgba(0,0,0,0.3), 0 10px 30px rgba(0,0,0,0.5); position: relative;">
+                        <div style="position: absolute; top: 8px; left: 8px; right: 8px; height: 30px; background: linear-gradient(180deg, rgba(255,200,100,0.2), transparent); border-radius: 12px; pointer-events: none;"></div>
+                        <div style="display: flex; gap: 8px; width: 100%; flex-wrap: wrap; justify-content: center; margin-top: 20px;">
+                            <div class="interactive" id="book-red" style="width: 45px; height: 90px; background: linear-gradient(180deg, #c41e3a 0%, #8b0000 30%, #660000 100%); border: 3px solid #5a0000; border-radius: 5px 12px 12px 5px; display: flex; align-items: center; justify-content: center; font-size: 12px; color: #ffd700; transform: rotate(-6deg); box-shadow: inset 2px 2px 5px rgba(255,100,100,0.2), inset -2px -2px 5px rgba(0,0,0,0.4), 3px 3px 8px rgba(0,0,0,0.4); position: relative;" onclick="clickBook('red')">
+                                <div style="position: absolute; top: 3px; left: 3px; bottom: 3px; width: 4px; background: linear-gradient(180deg, #ffd700, #b8860b); border-radius: 2px;"></div>
+                                <span style="margin-left: 5px; text-shadow: 1px 1px 2px rgba(0,0,0,0.5);">红</span>
+                            </div>
+                            <div class="interactive" id="book-blue" style="width: 45px; height: 90px; background: linear-gradient(180deg, #4169e1 0%, #0000cd 30%, #00008b 100%); border: 3px solid #00005a; border-radius: 5px 12px 12px 5px; display: flex; align-items: center; justify-content: center; font-size: 12px; color: #ffd700; transform: rotate(4deg); box-shadow: inset 2px 2px 5px rgba(100,150,255,0.3), inset -2px -2px 5px rgba(0,0,0,0.4), 3px 3px 8px rgba(0,0,0,0.4); position: relative;" onclick="clickBook('blue')">
+                                <div style="position: absolute; top: 3px; left: 3px; bottom: 3px; width: 4px; background: linear-gradient(180deg, #ffd700, #b8860b); border-radius: 2px;"></div>
+                                <span style="margin-left: 5px; text-shadow: 1px 1px 2px rgba(0,0,0,0.5);">蓝</span>
+                            </div>
+                            <div class="interactive" id="book-green" style="width: 45px; height: 90px; background: linear-gradient(180deg, #32cd32 0%, #228b22 30%, #006400 100%); border: 3px solid #004000; border-radius: 5px 12px 12px 5px; display: flex; align-items: center; justify-content: center; font-size: 12px; color: #ffd700; transform: rotate(-3deg); box-shadow: inset 2px 2px 5px rgba(100,255,100,0.2), inset -2px -2px 5px rgba(0,0,0,0.4), 3px 3px 8px rgba(0,0,0,0.4); position: relative;" onclick="clickBook('green')">
+                                <div style="position: absolute; top: 3px; left: 3px; bottom: 3px; width: 4px; background: linear-gradient(180deg, #ffd700, #b8860b); border-radius: 2px;"></div>
+                                <span style="margin-left: 5px; text-shadow: 1px 1px 2px rgba(0,0,0,0.5);">绿</span>
+                            </div>
+                            <div style="width: 45px; height: 90px; background: linear-gradient(180deg, #7a5840, #5a4030, #3a2a1a); border: 3px solid #3a2515; border-radius: 5px 12px 12px 5px; transform: rotate(5deg); box-shadow: inset 2px 2px 5px rgba(255,200,100,0.1), inset -2px -2px 5px rgba(0,0,0,0.3), 3px 3px 8px rgba(0,0,0,0.4);"></div>
+                            <div style="width: 45px; height: 90px; background: linear-gradient(180deg, #6a5040, #4a3525, #3a2a1a); border: 3px solid #2a1a0a; border-radius: 5px 12px 12px 5px; transform: rotate(-4deg); box-shadow: inset 2px 2px 5px rgba(255,200,100,0.05), inset -2px -2px 5px rgba(0,0,0,0.3), 3px 3px 8px rgba(0,0,0,0.4);"></div>
+                        </div>
+                        <div style="display: flex; gap: 8px; width: 100%; flex-wrap: wrap; justify-content: center; margin-top: 25px;">
+                            <div style="width: 45px; height: 90px; background: linear-gradient(180deg, #6a5040, #5a4030, #4a3020); border: 3px solid #4a3020; border-radius: 5px 12px 12px 5px; transform: rotate(3deg); box-shadow: inset 2px 2px 5px rgba(255,200,100,0.1), inset -2px -2px 5px rgba(0,0,0,0.3), 3px 3px 8px rgba(0,0,0,0.4);"></div>
+                            <div class="interactive" id="book-gold" style="width: 55px; height: 95px; background: linear-gradient(180deg, #ffd700 0%, #daa520 30%, #b8860b 70%, #8b6914 100%); border: 4px solid #8b6914; border-radius: 5px 15px 15px 5px; display: flex; align-items: center; justify-content: center; font-size: 14px; color: #3a2515; transform: rotate(-2deg); box-shadow: inset 2px 2px 8px rgba(255,255,200,0.4), inset -2px -2px 8px rgba(0,0,0,0.3), 3px 3px 10px rgba(0,0,0,0.4), 0 0 20px rgba(255,215,0,0.4); position: relative;" onclick="clickBook('gold')">
+                                <div style="position: absolute; top: 3px; left: 3px; bottom: 3px; width: 5px; background: linear-gradient(180deg, #fff, #ffd700); border-radius: 3px; box-shadow: 0 0 10px rgba(255,215,0,0.5);"></div>
+                                <span style="margin-left: 8px; font-weight: bold; text-shadow: 1px 1px 2px rgba(255,255,200,0.5);">✦</span>
+                            </div>
+                            <div style="width: 45px; height: 90px; background: linear-gradient(180deg, #5a4030, #4a3020, #3a2515); border: 3px solid #2a1a0a; border-radius: 5px 12px 12px 5px; box-shadow: inset 2px 2px 5px rgba(255,200,100,0.05), inset -2px -2px 5px rgba(0,0,0,0.3), 3px 3px 8px rgba(0,0,0,0.4);"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="scene-element" style="bottom: 150px; left: 50%; transform: translateX(-50%);">
+                        <div class="interactive" id="desk" style="width: 450px; height: 160px; background: linear-gradient(180deg, #8b6914 0%, #7a5840 20%, #6a5040 50%, #5a4030 80%, #4a3525 100%); border: 6px solid #705030; border-radius: 15px 15px 5px 5px; display: flex; align-items: center; justify-content: space-around; box-shadow: inset 3px 3px 12px rgba(255,200,100,0.15), inset -3px -3px 12px rgba(0,0,0,0.3), 0 10px 30px rgba(0,0,0,0.5); position: relative;" onclick="clickDesk()">
+                            <div style="position: absolute; top: 8px; left: 8px; right: 8px; height: 25px; background: linear-gradient(180deg, rgba(255,200,100,0.25), transparent); border-radius: 10px; pointer-events: none;"></div>
+                            <div style="font-size: 40px; filter: drop-shadow(2px 2px 4px rgba(0,0,0,0.5));">📜</div>
+                            <div style="font-size: 35px; filter: drop-shadow(2px 2px 4px rgba(0,0,0,0.5));">🔮</div>
+                            <div style="font-size: 30px; filter: drop-shadow(2px 2px 4px rgba(0,0,0,0.5));">✒️</div>
+                        </div>
+                    </div>
+                    
+                    <div id="number-puzzle-panel" class="puzzle-panel" style="top: 50%; left: 50%; transform: translate(-50%, -50%); width: 380px; border-radius: 20px; padding: 30px;">
+                        <div class="dialog-title" style="font-size: 26px; margin-bottom: 25px;">神秘密码箱</div>
+                        <div class="dialog-content" style="font-size: 15px; margin-bottom: 20px; line-height: 1.8;">
+                            桌上有一个古老的密码箱，需要输入四位数字才能打开。<br>
+                            <span style="color: #a08060; font-style: italic;">提示：注意观察书房里的书本颜色顺序...</span>
+                        </div>
+                        <div class="number-puzzle" style="gap: 15px; margin-bottom: 20px;">
+                            <div class="number-slot" onclick="changeNumber(0, 1)" style="width: 55px; height: 70px; border-radius: 12px; border: 3px solid #707070; box-shadow: inset 2px 2px 6px rgba(0,0,0,0.4), 0 3px 8px rgba(0,0,0,0.4);">
+                                <div class="number-btn" onclick="event.stopPropagation(); changeNumber(0, -1)" style="font-size: 16px; color: #a0a0a0;">▲</div>
+                                <span id="num0" style="font-size: 32px; text-shadow: 2px 2px 4px rgba(0,0,0,0.5);">0</span>
+                                <div class="number-btn" onclick="event.stopPropagation(); changeNumber(0, 1)" style="font-size: 16px; color: #a0a0a0;">▼</div>
+                            </div>
+                            <div class="number-slot" onclick="changeNumber(1, 1)" style="width: 55px; height: 70px; border-radius: 12px; border: 3px solid #707070; box-shadow: inset 2px 2px 6px rgba(0,0,0,0.4), 0 3px 8px rgba(0,0,0,0.4);">
+                                <div class="number-btn" onclick="event.stopPropagation(); changeNumber(1, -1)" style="font-size: 16px; color: #a0a0a0;">▲</div>
+                                <span id="num1" style="font-size: 32px; text-shadow: 2px 2px 4px rgba(0,0,0,0.5);">0</span>
+                                <div class="number-btn" onclick="event.stopPropagation(); changeNumber(1, 1)" style="font-size: 16px; color: #a0a0a0;">▼</div>
+                            </div>
+                            <div class="number-slot" onclick="changeNumber(2, 1)" style="width: 55px; height: 70px; border-radius: 12px; border: 3px solid #707070; box-shadow: inset 2px 2px 6px rgba(0,0,0,0.4), 0 3px 8px rgba(0,0,0,0.4);">
+                                <div class="number-btn" onclick="event.stopPropagation(); changeNumber(2, -1)" style="font-size: 16px; color: #a0a0a0;">▲</div>
+                                <span id="num2" style="font-size: 32px; text-shadow: 2px 2px 4px rgba(0,0,0,0.5);">0</span>
+                                <div class="number-btn" onclick="event.stopPropagation(); changeNumber(2, 1)" style="font-size: 16px; color: #a0a0a0;">▼</div>
+                            </div>
+                            <div class="number-slot" onclick="changeNumber(3, 1)" style="width: 55px; height: 70px; border-radius: 12px; border: 3px solid #707070; box-shadow: inset 2px 2px 6px rgba(0,0,0,0.4), 0 3px 8px rgba(0,0,0,0.4);">
+                                <div class="number-btn" onclick="event.stopPropagation(); changeNumber(3, -1)" style="font-size: 16px; color: #a0a0a0;">▲</div>
+                                <span id="num3" style="font-size: 32px; text-shadow: 2px 2px 4px rgba(0,0,0,0.5);">0</span>
+                                <div class="number-btn" onclick="event.stopPropagation(); changeNumber(3, 1)" style="font-size: 16px; color: #a0a0a0;">▼</div>
+                            </div>
+                        </div>
+                        <button class="puzzle-submit" style="padding: 12px 35px; font-size: 16px; border-radius: 10px;" onclick="submitNumberPuzzle()">确认</button>
+                        <button class="puzzle-submit" style="margin-top: 12px; padding: 10px 30px; font-size: 14px; border-radius: 10px; background: linear-gradient(145deg, #505050, #404040);" onclick="closePuzzle('number-puzzle-panel')">取消</button>
+                    </div>
+                    
+                    <div class="scene-element" style="bottom: 50px; right: 30px;">
+                        <div class="interactive" id="door-bedroom" style="width: 110px; height: 210px; background: linear-gradient(180deg, #8b6914 0%, #7a5840 20%, #6a5040 50%, #5a4030 80%, #4a3525 100%); border: 6px solid #8b6914; border-radius: 55px 55px 0 0; display: flex; flex-direction: column; align-items: center; justify-content: center; box-shadow: inset 3px 3px 12px rgba(255,200,100,0.15), inset -3px -3px 12px rgba(0,0,0,0.3), 0 8px 25px rgba(0,0,0,0.5); position: relative;" onclick="goToScene('study', 'bedroom')">
+                            <div style="position: absolute; top: 10px; left: 10px; right: 10px; height: 30px; background: linear-gradient(180deg, rgba(255,200,100,0.2), transparent); border-radius: 45px 45px 0 0; pointer-events: none;"></div>
+                            <div style="position: absolute; left: 20px; top: 50%; transform: translateY(-50%); width: 18px; height: 18px; background: radial-gradient(circle at 30% 30%, #ffd700, #b8860b); border-radius: 50%; box-shadow: 2px 2px 6px rgba(0,0,0,0.5), 0 0 10px rgba(255,215,0,0.3);"></div>
+                            <span style="font-size: 35px; filter: drop-shadow(2px 2px 4px rgba(0,0,0,0.5));">🛏️</span>
+                            <span style="color: #b09070; font-size: 13px; margin-top: 8px; letter-spacing: 2px;">卧室</span>
+                        </div>
+                    </div>
+                    
+                    <div class="nav-btn left" onclick="goToScene('study', 'hall')">
+                        <span>←</span>
+                    </div>
+                </div>
+
+                <div id="scene-bedroom" class="scene">
+                    <div class="scene-bg" style="background: linear-gradient(180deg, #3a2a2a 0%, #4a3a3a 40%, #5a4a4a 100%);"></div>
+                    
+                    <div class="scene-element" style="top: 40px; left: 50%; transform: translateX(-50%);">
+                        <div style="width: 170px; height: 140px; background: linear-gradient(180deg, #3a2a40 0%, #2a1a30 50%, #1a0a20 100%); border: 15px solid #706040; border-radius: 85px 85px 0 0; display: flex; align-items: center; justify-content: center; box-shadow: inset 3px 3px 10px rgba(0,0,0,0.4), 0 8px 25px rgba(0,0,0,0.5); position: relative;">
+                            <div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 3px; height: 90%; background: linear-gradient(180deg, #706040, #504020, #706040); border-radius: 2px;"></div>
+                            <div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 100%; height: 3px; background: linear-gradient(90deg, #706040, #504020, #706040); border-radius: 2px;"></div>
+                            <span style="font-size: 55px; filter: drop-shadow(0 0 15px rgba(150,150,255,0.5)); z-index: 1;">🌙</span>
+                        </div>
+                    </div>
+                    
+                    <div class="scene-element" style="bottom: 160px; left: 50%; transform: translateX(-50%);">
+                        <div class="interactive" id="bed" style="width: 400px; height: 200px; background: linear-gradient(180deg, #b22222 0%, #8b0000 30%, #660000 100%); border: 10px solid #602020; border-radius: 20px; display: flex; flex-direction: column; align-items: center; justify-content: center; box-shadow: inset 4px 4px 15px rgba(255,100,100,0.2), inset -4px -4px 15px rgba(0,0,0,0.4), 0 10px 35px rgba(0,0,0,0.6); position: relative;" onclick="clickBed()">
+                            <div style="position: absolute; top: 10px; left: 10px; right: 10px; height: 35px; background: linear-gradient(180deg, rgba(255,200,200,0.25), transparent); border-radius: 15px; pointer-events: none;"></div>
+                            <div style="font-size: 55px; filter: drop-shadow(3px 3px 5px rgba(0,0,0,0.5));">🛏️</div>
+                            <span style="color: #f4e4bc; font-size: 15px; margin-top: 12px; letter-spacing: 2px; text-shadow: 2px 2px 4px rgba(0,0,0,0.5);">华丽的四柱床</span>
+                        </div>
+                    </div>
+                    
+                    <div class="scene-element" style="top: 170px; left: 40px;">
+                        <div class="interactive" id="mirror" style="width: 140px; height: 200px; background: linear-gradient(135deg, #b0d0f0 0%, #e8f4ff 50%, #b0d0f0 100%); border: 18px solid #b8860b; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; display: flex; align-items: center; justify-content: center; box-shadow: inset 2px 2px 10px rgba(255,255,255,0.4), 0 8px 30px rgba(0,0,0,0.5), 0 0 25px rgba(255,215,0,0.3); position: relative;" onclick="clickMirror()">
+                            <div style="position: absolute; top: 5px; left: 5px; right: 5px; height: 30px; background: linear-gradient(180deg, rgba(255,255,255,0.3), transparent); border-radius: 50% 50% 0 0; pointer-events: none;"></div>
+                            <span style="font-size: 50px; filter: drop-shadow(2px 2px 4px rgba(0,0,0,0.3));">🪞</span>
+                        </div>
+                    </div>
+                    
+                    <div class="scene-element" style="bottom: 110px; right: 50px;">
+                        <div class="interactive" id="nightstand" style="width: 110px; height: 130px; background: linear-gradient(180deg, #8b6914 0%, #7a5840 20%, #6a5040 50%, #5a4030 80%, #4a3525 100%); border: 6px solid #705030; border-radius: 15px; display: flex; flex-direction: column; align-items: center; justify-content: center; box-shadow: inset 3px 3px 10px rgba(255,200,100,0.15), inset -3px -3px 10px rgba(0,0,0,0.3), 0 6px 20px rgba(0,0,0,0.5); position: relative;" onclick="clickNightstand()">
+                            <div style="position: absolute; top: 8px; left: 8px; right: 8px; height: 25px; background: linear-gradient(180deg, rgba(255,200,100,0.2), transparent); border-radius: 10px; pointer-events: none;"></div>
+                            <div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 70%; height: 4px; background: linear-gradient(90deg, transparent, #6a5040, #8b6914, #6a5040, transparent); border-radius: 2px;"></div>
+                            <div style="font-size: 35px; filter: drop-shadow(2px 2px 4px rgba(0,0,0,0.5));">🗃️</div>
+                            <span style="color: #b09070; font-size: 13px; margin-top: 8px; letter-spacing: 1px;">床头柜</span>
+                        </div>
+                    </div>
+                    
+                    <div class="scene-element" style="top: 190px; right: 60px;">
+                        <div class="interactive" id="clock" style="width: 90px; height: 90px; background: radial-gradient(circle at 30% 30%, #fff8e7, #f5e6c8 40%, #e8d5a3 70%, #d4c490 100%); border: 10px solid #8b6914; border-radius: 50%; display: flex; align-items: center; justify-content: center; box-shadow: inset 3px 3px 10px rgba(255,255,255,0.4), inset -3px -3px 10px rgba(0,0,0,0.2), 0 8px 25px rgba(0,0,0,0.5), 0 0 15px rgba(139,105,20,0.3); position: relative;" onclick="clickClock()">
+                            <div style="position: absolute; top: 5px; left: 5px; right: 5px; height: 25px; background: linear-gradient(180deg, rgba(255,255,255,0.4), transparent); border-radius: 50% 50% 0 0; pointer-events: none;"></div>
+                            <span style="font-size: 40px; filter: drop-shadow(2px 2px 3px rgba(0,0,0,0.3));">🕐</span>
+                        </div>
+                    </div>
+                    
+                    <div class="scene-element" style="bottom: 50px; left: 60px;">
+                        <div class="interactive" id="wardrobe" style="width: 170px; height: 270px; background: linear-gradient(180deg, #8b6914 0%, #7a5840 20%, #6a5040 50%, #5a4030 80%, #4a3525 100%); border: 7px solid #705030; border-radius: 25px 25px 8px 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; box-shadow: inset 4px 4px 15px rgba(255,200,100,0.15), inset -4px -4px 15px rgba(0,0,0,0.3), 0 10px 35px rgba(0,0,0,0.5); position: relative;" onclick="clickWardrobe()">
+                            <div style="position: absolute; top: 10px; left: 10px; right: 10px; height: 35px; background: linear-gradient(180deg, rgba(255,200,100,0.2), transparent); border-radius: 18px; pointer-events: none;"></div>
+                            <div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 4px; height: 80%; background: linear-gradient(180deg, #705030, #8b6914, #705030); border-radius: 2px;"></div>
+                            <div style="font-size: 45px; filter: drop-shadow(2px 2px 5px rgba(0,0,0,0.5));">🚪</div>
+                            <span style="color: #b09070; font-size: 13px; margin-top: 12px; letter-spacing: 2px;">衣柜</span>
+                        </div>
+                    </div>
+                    
+                    <div class="nav-btn left" onclick="goToScene('bedroom', 'study')">
+                        <span>←</span>
+                    </div>
+                </div>
+
+                <div id="scene-kitchen" class="scene">
+                    <div class="scene-bg" style="background: linear-gradient(180deg, #3a2f1f 0%, #4a3f2f 40%, #5a4f3f 100%);"></div>
+                    
+                    <div class="scene-element" style="top: 80px; left: 40px; right: 40px; height: 170px; background: linear-gradient(180deg, #8b6914 0%, #7a5840 30%, #6a5040 60%, #5a4030 100%); border-bottom: 8px solid #705030; border-radius: 20px 20px 0 0; display: flex; align-items: center; justify-content: space-around; box-shadow: inset 3px 3px 12px rgba(255,200,100,0.1), inset -3px -3px 12px rgba(0,0,0,0.3), 0 8px 30px rgba(0,0,0,0.5); position: relative;">
+                        <div style="position: absolute; top: 8px; left: 8px; right: 8px; height: 30px; background: linear-gradient(180deg, rgba(255,200,100,0.15), transparent); border-radius: 15px; pointer-events: none;"></div>
+                        <div class="interactive" id="pot" style="font-size: 55px; filter: drop-shadow(3px 3px 5px rgba(0,0,0,0.5));" onclick="clickPot()">🍳</div>
+                        <div class="interactive" id="oven" style="width: 140px; height: 110px; background: linear-gradient(180deg, #606060 0%, #505050 30%, #404040 60%, #303030 100%); border: 6px solid #707070; border-radius: 15px; display: flex; align-items: center; justify-content: center; box-shadow: inset 3px 3px 10px rgba(255,255,255,0.1), inset -3px -3px 10px rgba(0,0,0,0.4), 0 6px 20px rgba(0,0,0,0.5); position: relative;" onclick="clickOven()">
+                            <div style="position: absolute; top: 5px; left: 5px; right: 5px; height: 20px; background: linear-gradient(180deg, rgba(255,255,255,0.15), transparent); border-radius: 10px; pointer-events: none;"></div>
+                            <span style="font-size: 45px; filter: drop-shadow(2px 2px 4px rgba(0,0,0,0.5));">🔥</span>
+                        </div>
+                        <div class="interactive" id="sink" style="font-size: 55px; filter: drop-shadow(3px 3px 5px rgba(0,0,0,0.5));" onclick="clickSink()">🚰</div>
+                    </div>
+                    
+                    <div class="scene-element" style="bottom: 180px; left: 50%; transform: translateX(-50%);">
+                        <div class="interactive" id="table" style="width: 350px; height: 110px; background: linear-gradient(180deg, #8b6914 0%, #7a5840 30%, #6a5040 60%, #5a4030 100%); border: 6px solid #806040; border-radius: 15px; display: flex; align-items: center; justify-content: space-around; box-shadow: inset 3px 3px 12px rgba(255,200,100,0.15), inset -3px -3px 12px rgba(0,0,0,0.3), 0 8px 30px rgba(0,0,0,0.5); position: relative; padding: 0 30px;" onclick="clickTable()">
+                            <div style="position: absolute; top: 8px; left: 8px; right: 8px; height: 25px; background: linear-gradient(180deg, rgba(255,200,100,0.2), transparent); border-radius: 10px; pointer-events: none;"></div>
+                            <div style="font-size: 40px; filter: drop-shadow(2px 2px 4px rgba(0,0,0,0.5));">🍷</div>
+                            <div style="font-size: 35px; filter: drop-shadow(2px 2px 4px rgba(0,0,0,0.5));">📖</div>
+                            <div style="font-size: 30px; filter: drop-shadow(2px 2px 4px rgba(0,0,0,0.5));">🕯️</div>
+                        </div>
+                    </div>
+                    
+                    <div class="scene-element" style="top: 80px; right: 20px;">
+                        <div class="interactive" id="cabinet-kitchen" style="width: 120px; height: 220px; background: linear-gradient(180deg, #8b6914 0%, #7a5840 20%, #6a5040 50%, #5a4030 80%, #4a3525 100%); border: 6px solid #705030; border-radius: 20px 20px 8px 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; box-shadow: inset 3px 3px 12px rgba(255,200,100,0.15), inset -3px -3px 12px rgba(0,0,0,0.3), 0 8px 30px rgba(0,0,0,0.5); position: relative;" onclick="clickKitchenCabinet()">
+                            <div style="position: absolute; top: 10px; left: 10px; right: 10px; height: 30px; background: linear-gradient(180deg, rgba(255,200,100,0.2), transparent); border-radius: 15px; pointer-events: none;"></div>
+                            <div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 70%; height: 4px; background: linear-gradient(90deg, transparent, #6a5040, #8b6914, #6a5040, transparent); border-radius: 2px;"></div>
+                            <div style="font-size: 40px; filter: drop-shadow(2px 2px 5px rgba(0,0,0,0.5));">🗄️</div>
+                            <span style="color: #b09070; font-size: 13px; margin-top: 12px; letter-spacing: 2px;">储藏柜</span>
+                        </div>
+                    </div>
+                    
+                    <div class="scene-element" style="bottom: 90px; left: 60px;">
+                        <div class="interactive" id="chest" style="width: 170px; height: 110px; background: linear-gradient(180deg, #a0522d 0%, #8b4513 30%, #7a3a10 60%, #654321 100%); border: 7px solid #b8860b; border-radius: 15px; display: flex; flex-direction: column; align-items: center; justify-content: center; box-shadow: inset 4px 4px 15px rgba(255,150,100,0.2), inset -4px -4px 15px rgba(0,0,0,0.4), 0 10px 35px rgba(0,0,0,0.6), 0 0 20px rgba(139,69,19,0.3); position: relative;" onclick="clickChest()">
+                            <div style="position: absolute; top: 8px; left: 8px; right: 8px; height: 25px; background: linear-gradient(180deg, rgba(255,200,150,0.25), transparent); border-radius: 10px; pointer-events: none;"></div>
+                            <div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 50px; height: 35px; background: linear-gradient(145deg, #ffd700, #daa520, #b8860b); border: 3px solid #8b6914; border-radius: 8px; box-shadow: inset 2px 2px 6px rgba(255,255,200,0.4), 2px 2px 8px rgba(0,0,0,0.4), 0 0 15px rgba(255,215,0,0.4);"></div>
+                            <span style="color: #ffd700; font-size: 13px; position: absolute; bottom: 12px; letter-spacing: 2px; text-shadow: 2px 2px 4px rgba(0,0,0,0.5);">宝箱</span>
+                        </div>
+                    </div>
+                    
+                    <div class="scene-element" style="bottom: 70px; right: 60px;">
+                        <div class="interactive" id="barrel" style="width: 100px; height: 140px; background: linear-gradient(90deg, #6a4030 0%, #8a5840 30%, #7a4830 60%, #6a4030 100%); border: 7px solid #4a2510; border-radius: 50px; display: flex; align-items: center; justify-content: center; box-shadow: inset 4px 0 10px rgba(0,0,0,0.3), inset -4px 0 10px rgba(0,0,0,0.3), 0 8px 25px rgba(0,0,0,0.5); position: relative;" onclick="clickBarrel()">
+                            <div style="position: absolute; top: 15px; left: 8px; right: 8px; height: 5px; background: linear-gradient(90deg, #4a2510, #6a3520, #4a2510); border-radius: 3px;"></div>
+                            <div style="position: absolute; bottom: 15px; left: 8px; right: 8px; height: 5px; background: linear-gradient(90deg, #4a2510, #6a3520, #4a2510); border-radius: 3px;"></div>
+                            <span style="font-size: 35px; filter: drop-shadow(2px 2px 4px rgba(0,0,0,0.5));">🪵</span>
+                        </div>
+                    </div>
+                    
+                    <div class="nav-btn left" onclick="goToScene('kitchen', 'hall')">
+                        <span>↑</span>
+                    </div>
+                </div>
+
+                <div class="dialog-overlay" id="dialog-overlay">
+                    <div class="dialog">
+                        <div class="dialog-title" id="dialog-title">发现</div>
+                        <div class="dialog-content" id="dialog-content">你发现了什么...</div>
+                        <button class="dialog-close" onclick="closeDialog()">关闭</button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="inventory-bar">
+                <div class="inventory-label">物品栏：</div>
+                <div id="inventory">
+                    <div class="inventory-slot" id="slot-0" onclick="selectItem(0)"></div>
+                    <div class="inventory-slot" id="slot-1" onclick="selectItem(1)"></div>
+                    <div class="inventory-slot" id="slot-2" onclick="selectItem(2)"></div>
+                    <div class="inventory-slot" id="slot-3" onclick="selectItem(3)"></div>
+                    <div class="inventory-slot" id="slot-4" onclick="selectItem(4)"></div>
+                    <div class="inventory-slot" id="slot-5" onclick="selectItem(5)"></div>
+                    <div class="inventory-slot" id="slot-6" onclick="selectItem(6)"></div>
+                    <div class="inventory-slot" id="slot-7" onclick="selectItem(7)"></div>
+                </div>
+                
+                <div class="combine-area" id="combine-area">
+                    <div class="combine-label">物品组合</div>
+                    <div class="combine-slots">
+                        <div class="combine-slot" id="combine-slot-0" onclick="addToCombineSlot(0)"></div>
+                        <div style="color: #a08060; font-size: 20px; align-self: center;">+</div>
+                        <div class="combine-slot" id="combine-slot-1" onclick="addToCombineSlot(1)"></div>
+                    </div>
+                    <button class="combine-btn" id="combine-btn" onclick="combineItems()" disabled>组合</button>
+                </div>
+                
+                <div class="progress-bar">
+                    <div class="progress-label">逃离进度</div>
+                    <div class="progress-container">
+                        <div class="progress-fill" id="progress-fill"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const gameState = {
+            currentScene: 'hall',
+            inventory: [],
+            selectedItem: null,
+            combineSlots: [null, null],
+            puzzlesSolved: 0,
+            totalPuzzles: 7,
+            flags: {
+                cabinetOpened: false,
+                paintingMoved: false,
+                deskOpened: false,
+                bedSearched: false,
+                nightstandOpened: false,
+                wardrobeOpened: false,
+                clockChecked: false,
+                mirrorChecked: false,
+                potSearched: false,
+                ovenOpened: false,
+                sinkChecked: false,
+                tableSearched: false,
+                kitchenCabinetOpened: false,
+                chestOpened: false,
+                barrelChecked: false,
+                doorUnlocked: false,
+                redBookRead: false,
+                blueBookRead: false,
+                greenBookRead: false,
+                goldBookRead: false,
+                numberPuzzleSolved: false
+            }
+        };
+
+        const items = {
+            'key-golden': { name: '金钥匙', icon: '🔑', description: '一把闪闪发光的金钥匙，看起来很重要' },
+            'key-silver': { name: '银钥匙', icon: '🗝️', description: '一把古老的银钥匙' },
+            'key-bronze': { name: '铜钥匙', icon: '🔐', description: '一把生锈的铜钥匙' },
+            'note': { name: '神秘纸条', icon: '📜', description: '上面写着：红三蓝一绿七，金二' },
+            'torch': { name: '火把', icon: '🔥', description: '一支燃烧的火把' },
+            'gem-red': { name: '红宝石', icon: '💎', description: '一颗璀璨的红宝石' },
+            'gem-blue': { name: '蓝宝石', icon: '💠', description: '一颗神秘的蓝宝石' },
+            'gem-green': { name: '绿宝石', icon: '🔮', description: '一颗散发微光的绿宝石' },
+            'rope': { name: '绳子', icon: '🧵', description: '一段结实的绳子' },
+            'hook': { name: '钩子', icon: '🪝', description: '一个金属钩子' },
+            'grappling-hook': { name: '钩绳', icon: '🎣', description: '组合后的钩绳，可以用来攀爬' },
+            'candle': { name: '蜡烛', icon: '🕯️', description: '一支未点燃的蜡烛' },
+            'matches': { name: '火柴', icon: '🔥', description: '一盒火柴' },
+            'lit-candle': { name: '点燃的蜡烛', icon: '🕯️', description: '一支正在燃烧的蜡烛' },
+            'final-key': { name: '最终钥匙', icon: '🗝️', description: '由三颗宝石合成的最终钥匙，可以打开城堡大门' }
+        };
+
+        const combinations = {
+            'rope+hook': 'grappling-hook',
+            'hook+rope': 'grappling-hook',
+            'candle+matches': 'lit-candle',
+            'matches+candle': 'lit-candle',
+            'gem-red+gem-blue': 'gem-green',
+            'gem-blue+gem-red': 'gem-green',
+            'gem-red+gem-green': 'final-key',
+            'gem-green+gem-red': 'final-key',
+            'gem-blue+gem-green': 'final-key',
+            'gem-green+gem-blue': 'final-key'
+        };
+
+        const scenes = {
+            'hall': { name: '城堡大厅', objective: '探索大厅，寻找有用的物品' },
+            'study': { name: '二楼书房', objective: '仔细查看书架和书桌' },
+            'bedroom': { name: '卧室', objective: '搜索房间的每个角落' },
+            'kitchen': { name: '地下厨房', objective: '厨房可能藏有重要物品' }
+        };
+
+        let numberCode = [0, 0, 0, 0];
+
+        function startGame() {
+            document.getElementById('start-screen').style.display = 'none';
+            document.getElementById('game-area').style.display = 'flex';
+            updateSceneDisplay();
+            showMessage('你醒来发现自己在一座神秘的城堡大厅里。四周弥漫着古老的气息，城堡大门紧锁。你必须找到逃离这里的方法...', 5000);
+        }
+
+        function showMessage(text, duration = 3000) {
+            const msgBox = document.getElementById('message-box');
+            msgBox.textContent = text;
+            msgBox.classList.add('show');
+            
+            setTimeout(() => {
+                msgBox.classList.remove('show');
+            }, duration);
+        }
+
+        function showDialog(title, content) {
+            document.getElementById('dialog-title').textContent = title;
+            document.getElementById('dialog-content').textContent = content;
+            document.getElementById('dialog-overlay').style.display = 'flex';
+        }
+
+        function closeDialog() {
+            document.getElementById('dialog-overlay').style.display = 'none';
+        }
+
+        function updateSceneDisplay() {
+            const scene = scenes[gameState.currentScene];
+            document.getElementById('location-display').textContent = scene.name;
+            document.getElementById('objective').textContent = '目标：' + scene.objective;
+        }
+
+        function goToScene(from, to) {
+            const validTransitions = {
+                'hall->study': true,
+                'hall->kitchen': true,
+                'study->hall': true,
+                'study->bedroom': true,
+                'bedroom->study': true,
+                'kitchen->hall': true
+            };
+
+            if (validTransitions[`${from}->${to}`]) {
+                document.getElementById(`scene-${gameState.currentScene}`).classList.remove('active');
+                gameState.currentScene = to;
+                document.getElementById(`scene-${to}`).classList.add('active');
+                updateSceneDisplay();
+                
+                createSparkles(window.innerWidth / 2, window.innerHeight / 2);
+            }
+        }
+
+        function addItem(itemId) {
+            if (gameState.inventory.length >= 8) {
+                showMessage('物品栏已满！');
+                return false;
+            }
+            if (gameState.inventory.includes(itemId)) {
+                showMessage('你已经有这个物品了');
+                return false;
+            }
+            
+            gameState.inventory.push(itemId);
+            updateInventoryDisplay();
+            updateProgress();
+            
+            const item = items[itemId];
+            showMessage(`获得物品：${item.icon} ${item.name}`);
+            createSparkles(window.innerWidth / 2, window.innerHeight - 80);
+            
+            return true;
+        }
+
+        function removeItem(itemId) {
+            const index = gameState.inventory.indexOf(itemId);
+            if (index > -1) {
+                gameState.inventory.splice(index, 1);
+                updateInventoryDisplay();
+                return true;
+            }
+            return false;
+        }
+
+        function hasItem(itemId) {
+            return gameState.inventory.includes(itemId);
+        }
+
+        function updateInventoryDisplay() {
+            for (let i = 0; i < 8; i++) {
+                const slot = document.getElementById(`slot-${i}`);
+                slot.innerHTML = '';
+                slot.classList.remove('selected');
+                
+                if (i < gameState.inventory.length) {
+                    const itemId = gameState.inventory[i];
+                    const item = items[itemId];
+                    slot.innerHTML = `<div class="item-icon">${item.icon}</div>`;
+                    slot.title = item.description;
+                }
+            }
+            
+            if (gameState.selectedItem !== null) {
+                document.getElementById(`slot-${gameState.selectedItem}`).classList.add('selected');
+            }
+        }
+
+        function selectItem(index) {
+            if (index >= gameState.inventory.length) return;
+            
+            if (gameState.selectedItem === index) {
+                gameState.selectedItem = null;
+            } else {
+                gameState.selectedItem = index;
+            }
+            updateInventoryDisplay();
+        }
+
+        function getSelectedItem() {
+            if (gameState.selectedItem === null) return null;
+            return gameState.inventory[gameState.selectedItem];
+        }
+
+        function addToCombineSlot(slotIndex) {
+            if (gameState.selectedItem === null) {
+                showMessage('请先从物品栏选择一个物品');
+                return;
+            }
+            
+            const itemId = gameState.inventory[gameState.selectedItem];
+            
+            if (gameState.combineSlots[0] === itemId || gameState.combineSlots[1] === itemId) {
+                showMessage('这个物品已经在组合槽中了');
+                return;
+            }
+            
+            const otherSlot = slotIndex === 0 ? 1 : 0;
+            if (gameState.combineSlots[otherSlot] === itemId) {
+                showMessage('不能组合相同的物品');
+                return;
+            }
+            
+            if (gameState.combineSlots[slotIndex] !== null) {
+                gameState.selectedItem = null;
+                updateInventoryDisplay();
+            }
+            
+            gameState.combineSlots[slotIndex] = itemId;
+            updateCombineSlots();
+        }
+
+        function updateCombineSlots() {
+            for (let i = 0; i < 2; i++) {
+                const slot = document.getElementById(`combine-slot-${i}`);
+                if (gameState.combineSlots[i]) {
+                    slot.textContent = items[gameState.combineSlots[i]].icon;
+                    slot.classList.add('active');
+                } else {
+                    slot.textContent = '';
+                    slot.classList.remove('active');
+                }
+            }
+            
+            const combineBtn = document.getElementById('combine-btn');
+            combineBtn.disabled = !(gameState.combineSlots[0] && gameState.combineSlots[1]);
+        }
+
+        function combineItems() {
+            const item1 = gameState.combineSlots[0];
+            const item2 = gameState.combineSlots[1];
+            
+            if (!item1 || !item2) return;
+            
+            const combineKey = `${item1}+${item2}`;
+            const result = combinations[combineKey];
+            
+            if (result) {
+                removeItem(item1);
+                removeItem(item2);
+                addItem(result);
+                showMessage(`组合成功！获得了 ${items[result].icon} ${items[result].name}`);
+                solvePuzzle();
+            } else {
+                showMessage('这两个物品无法组合...');
+            }
+            
+            gameState.combineSlots = [null, null];
+            gameState.selectedItem = null;
+            updateCombineSlots();
+            updateInventoryDisplay();
+        }
+
+        function solvePuzzle() {
+            gameState.puzzlesSolved++;
+            updateProgress();
+        }
+
+        function updateProgress() {
+            const progress = (gameState.puzzlesSolved / gameState.totalPuzzles) * 100;
+            document.getElementById('progress-fill').style.width = `${Math.min(progress, 100)}%`;
+        }
+
+        function createSparkles(x, y) {
+            for (let i = 0; i < 8; i++) {
+                const sparkle = document.createElement('div');
+                sparkle.className = 'sparkle';
+                sparkle.style.left = (x + (Math.random() - 0.5) * 50) + 'px';
+                sparkle.style.top = (y + (Math.random() - 0.5) * 50) + 'px';
+                document.getElementById('scene-container').appendChild(sparkle);
+                
+                setTimeout(() => sparkle.remove(), 600);
+            }
+        }
+
+        function clickChandelier() {
+            showDialog('华丽的吊灯', '一盏精美的水晶吊灯悬挂在大厅中央，散发着温暖的光芒。它似乎是固定在天花板上的，无法取下。');
+        }
+
+        function clickCabinet() {
+            if (gameState.flags.cabinetOpened) {
+                showDialog('古老柜子', '柜子里已经空空如也了。');
+            } else {
+                gameState.flags.cabinetOpened = true;
+                addItem('rope');
+                showDialog('古老柜子', '你打开了古老的柜子，发现了一段结实的绳子！');
+                solvePuzzle();
+            }
+        }
+
+        function clickPainting() {
+            if (gameState.flags.paintingMoved) {
+                showDialog('神秘画作', '一幅古老的风景画，画着一座神秘的城堡。背后的暗格已经空了。');
+            } else {
+                gameState.flags.paintingMoved = true;
+                addItem('gem-red');
+                showDialog('神秘画作', '你轻轻推动画框，发现画背后有一个暗格！里面藏着一颗璀璨的红宝石！');
+                solvePuzzle();
+            }
+        }
+
+        function clickMainDoor() {
+            if (gameState.flags.doorUnlocked) {
+                showVictory();
+            } else if (hasItem('final-key')) {
+                gameState.flags.doorUnlocked = true;
+                removeItem('final-key');
+                solvePuzzle();
+                showDialog('城堡大门', '你将最终钥匙插入锁孔，轻轻转动... "咔哒"一声，门锁打开了！大门缓缓打开，你终于可以逃离这座神秘的城堡了！');
+            } else {
+                const door = document.getElementById('main-door');
+                door.classList.add('door-locked');
+                setTimeout(() => door.classList.remove('door-locked'), 500);
+                showMessage('大门紧锁着，需要一把特殊的钥匙才能打开...');
+            }
+        }
+
+        function clickBook(color) {
+            const bookMap = {
+                'red': { flag: 'redBookRead', text: '《红色之书》：第三章记载着数字3，象征着勇气与热情。' },
+                'blue': { flag: 'blueBookRead', text: '《蓝色之书》：第一章讲述了数字1，代表着智慧与冷静。' },
+                'green': { flag: 'greenBookRead', text: '《绿色之书》：第七章描述了数字7，寓意着生命与希望。' },
+                'gold': { flag: 'goldBookRead', text: '《金色之书》：第二章揭示了数字2，象征着平衡与和谐。\n\n提示：注意颜色的顺序，红、蓝、绿、金...' }
+            };
+
+            const book = bookMap[color];
+            if (!gameState.flags[book.flag]) {
+                gameState.flags[book.flag] = true;
+                if (!hasItem('note') && color === 'gold') {
+                    addItem('note');
+                }
+            }
+            showDialog(color === 'gold' ? '神秘的金色书籍' : `${color === 'red' ? '红色' : color === 'blue' ? '蓝色' : '绿色'}书籍`, book.text);
+        }
+
+        function clickDesk() {
+            if (gameState.flags.numberPuzzleSolved) {
+                showDialog('古老书桌', '书桌上的密码箱已经被打开了，里面空空如也。');
+            } else if (gameState.flags.deskOpened) {
+                showPuzzle('number-puzzle-panel');
+            } else {
+                gameState.flags.deskOpened = true;
+                showDialog('古老书桌', '书桌上有许多古老的文具和手稿。在书桌的中央，有一个精致的密码箱，需要输入四位数字才能打开。');
+                showPuzzle('number-puzzle-panel');
+            }
+        }
+
+        function showPuzzle(panelId) {
+            document.getElementById(panelId).classList.add('show');
+        }
+
+        function closePuzzle(panelId) {
+            document.getElementById(panelId).classList.remove('show');
+        }
+
+        function changeNumber(index, delta) {
+            numberCode[index] = (numberCode[index] + delta + 10) % 10;
+            document.getElementById(`num${index}`).textContent = numberCode[index];
+        }
+
+        function submitNumberPuzzle() {
+            const correctCode = [3, 1, 7, 2];
+            if (numberCode[0] === correctCode[0] && 
+                numberCode[1] === correctCode[1] && 
+                numberCode[2] === correctCode[2] && 
+                numberCode[3] === correctCode[3]) {
+                gameState.flags.numberPuzzleSolved = true;
+                closePuzzle('number-puzzle-panel');
+                addItem('key-golden');
+                addItem('gem-blue');
+                solvePuzzle();
+                showDialog('密码箱打开了！', '"咔嚓"一声，密码箱打开了！里面有一把金钥匙和一颗蓝宝石！');
+            } else {
+                showMessage('密码错误，提示：注意看书房里书本的颜色顺序...');
+            }
+        }
+
+        function clickBed() {
+            if (gameState.flags.bedSearched) {
+                showDialog('华丽的四柱床', '一张舒适华丽的大床，被子和枕头都整理得整整齐齐。');
+            } else {
+                gameState.flags.bedSearched = true;
+                addItem('matches');
+                showDialog('华丽的四柱床', '你仔细检查了床铺，在枕头下发现了一盒火柴！');
+                solvePuzzle();
+            }
+        }
+
+        function clickMirror() {
+            if (gameState.flags.mirrorChecked) {
+                showDialog('华丽的镜子', '一面精美的镀金边框镜子，映照出你疲惫但坚定的面容。');
+            } else {
+                gameState.flags.mirrorChecked = true;
+                showDialog('华丽的镜子', '你凝视着镜中的自己，突然注意到镜面上有一行隐约的文字：\n\n"三颗宝石合一，大门方能开启"\n\n这似乎是某种重要的提示...');
+            }
+        }
+
+        function clickNightstand() {
+            if (gameState.flags.nightstandOpened) {
+                showDialog('床头柜', '床头柜的抽屉已经被打开过了，里面空空如也。');
+            } else {
+                gameState.flags.nightstandOpened = true;
+                addItem('candle');
+                showDialog('床头柜', '你打开床头柜的抽屉，发现了一支未点燃的蜡烛！');
+                solvePuzzle();
+            }
+        }
+
+        function clickWardrobe() {
+            if (gameState.flags.wardrobeOpened) {
+                showDialog('衣柜', '衣柜里挂满了古老的服饰，但都没有什么特别的用处。');
+            } else {
+                gameState.flags.wardrobeOpened = true;
+                addItem('hook');
+                showDialog('衣柜', '你打开衣柜，里面挂满了各种古老的服饰。在衣柜的角落，你发现了一个金属钩子！');
+                solvePuzzle();
+            }
+        }
+
+        function clickClock() {
+            if (gameState.flags.clockChecked) {
+                showDialog('古老的挂钟', '钟面上的指针静止在12点整，仿佛时间在这里停止了。');
+            } else {
+                gameState.flags.clockChecked = true;
+                showDialog('古老的挂钟', '这是一个古老的机械挂钟，但指针却静止在12点整。\n\n你仔细观察钟面，发现钟面上刻着一行小字：\n"当烛光照亮黑暗，真相自然显现"');
+            }
+        }
+
+        function clickPot() {
+            if (gameState.flags.potSearched) {
+                showDialog('铁锅', '一口生锈的铁锅，里面空空如也。');
+            } else {
+                gameState.flags.potSearched = true;
+                addItem('key-silver');
+                showDialog('铁锅', '你掀开锅盖，在锅底发现了一把银钥匙！');
+                solvePuzzle();
+            }
+        }
+
+        function clickOven() {
+            if (gameState.flags.ovenOpened) {
+                showDialog('烤炉', '古老的砖砌烤炉，余温早已散尽。');
+            } else {
+                if (hasItem('lit-candle')) {
+                    gameState.flags.ovenOpened = true;
+                    addItem('gem-green');
+                    solvePuzzle();
+                    showDialog('烤炉', '你用点燃的蜡烛照亮烤炉内部，在黑暗的角落里发现了一颗绿宝石！它散发着神秘的微光！');
+                } else {
+                    showMessage('烤炉内部一片漆黑，需要光源才能看清里面有什么...');
+                }
+            }
+        }
+
+        function clickSink() {
+            if (gameState.flags.sinkChecked) {
+                showDialog('水槽', '一个古老的石制水槽，水龙头已经锈死了。');
+            } else {
+                gameState.flags.sinkChecked = true;
+                showDialog('水槽', '一个古老的石制水槽，但水龙头已经锈死了。水槽里有些干涸的水渍，似乎很久没有人用过了。');
+            }
+        }
+
+        function clickTable() {
+            if (gameState.flags.tableSearched) {
+                showDialog('餐桌', '一张古老的木质餐桌，上面摆放着一些餐具和书籍。');
+            } else {
+                gameState.flags.tableSearched = true;
+                showDialog('餐桌', '餐桌上有一本翻开的烹饪书，上面写着各种古老的食谱。\n\n在书页的空白处，有人用潦草的字迹写着：\n"宝石的力量在于结合，红蓝相生绿，红绿相生终..."');
+            }
+        }
+
+        function clickKitchenCabinet() {
+            if (gameState.flags.kitchenCabinetOpened) {
+                showDialog('储藏柜', '储藏柜里放着一些古老的厨具和调料。');
+            } else {
+                gameState.flags.kitchenCabinetOpened = true;
+                addItem('key-bronze');
+                showDialog('储藏柜', '你打开储藏柜，在一堆瓶瓶罐罐中找到了一把铜钥匙！');
+                solvePuzzle();
+            }
+        }
+
+        function clickChest() {
+            if (gameState.flags.chestOpened) {
+                showDialog('宝箱', '宝箱已经被打开了，里面空空如也。');
+            } else {
+                if (hasItem('key-silver')) {
+                    gameState.flags.chestOpened = true;
+                    removeItem('key-silver');
+                    addItem('torch');
+                    solvePuzzle();
+                    showDialog('宝箱', '你用银钥匙打开了宝箱！里面有一支燃烧的火把，火焰永不熄灭！');
+                } else {
+                    showMessage('宝箱被锁住了，需要找到合适的钥匙...');
+                }
+            }
+        }
+
+        function clickBarrel() {
+            if (gameState.flags.barrelChecked) {
+                showDialog('木桶', '一个空的葡萄酒桶，散发着淡淡的酒香。');
+            } else {
+                gameState.flags.barrelChecked = true;
+                showDialog('木桶', '一个空的葡萄酒桶，散发着淡淡的酒香。桶底似乎有些东西，但太深了够不到...\n\n也许可以用什么工具把它捞出来？');
+            }
+        }
+
+        function showVictory() {
+            document.getElementById('game-area').style.display = 'none';
+            document.getElementById('victory-screen').style.display = 'flex';
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                closeDialog();
+                const panels = document.querySelectorAll('.puzzle-panel');
+                panels.forEach(panel => panel.classList.remove('show'));
+            }
+        });
+    </script>
+</body>
+</html>
